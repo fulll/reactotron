@@ -129,7 +129,7 @@ export const NetworkView = () => {
   const { commands } = useContext(ReactotronContext)
 
   const [currentCommandId, setCurrentCommandId] = useState<number>()
-  const [currSelectedType, setCurrSelectedType] = useState<string>("request headers")
+  const [currSelectedType, setCurrSelectedType] = useState<string>("response body")
   const [screenWidth, setScreenWidth] = useState(window.innerWidth)
   const [showRawJson, setShowRawJson] = useState(false)
 
@@ -203,7 +203,6 @@ export const NetworkView = () => {
         {containerRef.current && (
           <NetworkRequestsList
             filteredCommands={filteredCommands}
-            containerHeight={containerRef.current?.offsetHeight}
             currentCommandId={currentCommandId}
             onRequestClick={setCurrentCommandId}
           />

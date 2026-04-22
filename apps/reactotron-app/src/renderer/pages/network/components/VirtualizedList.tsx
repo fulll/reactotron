@@ -18,10 +18,10 @@ export const VirtualizedList = <T,>({
   // extra items before and after visible area
   overscan = 5,
 }: VirtualizedListProps<T>) => {
-  const itemAmount = height / itemHeight
+  const itemAmount = Math.ceil(height / itemHeight) + 1
   const totalHeight = data.length * itemHeight
 
-  const [positions, setPositions] = useState({ head: 0, tail: itemAmount })
+  const [positions, setPositions] = useState({ head: 0, tail: Math.min(data.length, itemAmount) })
   const outerWrapperRef = useRef<HTMLDivElement>(null)
 
   const calculateNewIndexes = () => {
@@ -29,7 +29,7 @@ export const VirtualizedList = <T,>({
     if (!el) return
 
     const scrollTop = el.scrollTop
-    const head = Math.max(0, Math.ceil(scrollTop / itemHeight))
+    const head = Math.floor(scrollTop / itemHeight)
     const tail = Math.min(data.length, head + itemAmount)
 
     if (head === positions.head && tail === positions.tail) return

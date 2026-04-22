@@ -1,6 +1,5 @@
-import React from "react"
-import styled from "styled-components"
-import { VirtualizedList } from "./VirtualizedList"
+import React, { useState, useCallback, useRef } from "react"
+import styled, { keyframes } from "styled-components"
 import Styles from "../network.styles"
 import { Command, CommandTypeKey } from "reactotron-core-contract"
 import { MdCallReceived, MdReceipt, MdContentCopy } from "react-icons/md"
@@ -9,10 +8,8 @@ import { apiToMarkdown, apiRequestToCurl } from "../utils/api-helpers"
 
 interface NetworkRequestsListProps {
   filteredCommands: Command<CommandTypeKey, any>[]
-  containerHeight: number
   currentCommandId?: number
   onRequestClick: (messageId: number) => void
-  overscan?: number
 }
 
 const ActionButtons = styled.div`
@@ -80,6 +77,34 @@ const formatSize = (bytes: number) => {
   return `${mb.toFixed(2)} MB`
 }
 
+const fadeInOut = keyframes`
+  0% { opacity: 0; transform: translateX(-50%) translateY(8px); }
+  15% { opacity: 1; transform: translateX(-50%) translateY(0); }
+  85% { opacity: 1; transform: translateX(-50%) translateY(0); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-4px); }
+`
+
+const CopyToast = styled.div`
+  position: fixed;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: ${(props) => props.theme.tag};
+  color: ${(props) => props.theme.background};
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  z-index: 9999;
+  pointer-events: none;
+  animation: ${fadeInOut} 1.5s ease forwards;
+`
+
+const ScrollableList = styled.div`
+  flex: 1;
+  overflow-y: auto;
+`
+
 const {
   RequestContainer,
   RequestItem,
@@ -90,13 +115,25 @@ const {
 
 export const NetworkRequestsList: React.FC<NetworkRequestsListProps> = ({
   filteredCommands,
-  containerHeight,
   currentCommandId,
   onRequestClick,
-  overscan = 5,
 }) => {
+  const [toast, setToast] = useState<string | null>(null)
+  const toastTimer = useRef<NodeJS.Timeout>()
+
+  const showToast = useCallback((message: string) => {
+    setToast(null)
+    // Force re-mount to restart animation
+    requestAnimationFrame(() => {
+      setToast(message)
+      if (toastTimer.current) clearTimeout(toastTimer.current)
+      toastTimer.current = setTimeout(() => setToast(null), 1500)
+    })
+  }, [])
+
   return (
     <RequestContainer>
+      {toast && <CopyToast key={toast + Date.now()}>{toast}</CopyToast>}
       <RequestTableHeader>
         <RequestTableHeaderCell width="80px">Time</RequestTableHeaderCell>
         <RequestTableHeaderCell width="70px">Method</RequestTableHeaderCell>
@@ -104,13 +141,8 @@ export const NetworkRequestsList: React.FC<NetworkRequestsListProps> = ({
         <RequestTableHeaderCell width="70px">Status</RequestTableHeaderCell>
         <RequestTableHeaderCell width="100px">Size</RequestTableHeaderCell>
       </RequestTableHeader>
-      <VirtualizedList
-        getKey={(item) => item.messageId.toString()}
-        data={filteredCommands}
-        itemHeight={50}
-        height={containerHeight - 40}
-        overscan={overscan}
-        renderItem={(command) => {
+      <ScrollableList>
+        {filteredCommands.map((command) => {
           const payloadBuffer = Buffer.from(JSON.stringify(command.payload), "utf8")
           const payloadSize = payloadBuffer.byteLength
 
@@ -125,18 +157,21 @@ export const NetworkRequestsList: React.FC<NetworkRequestsListProps> = ({
             e.stopPropagation()
             const text = JSON.stringify(command.payload.response.body, null, 2)
             clipboard.writeText(text)
+            showToast("Copied JSON response")
           }
 
           const handleCopyMarkdown = (e: React.MouseEvent) => {
             e.stopPropagation()
             const text = apiToMarkdown(command.payload)
             clipboard.writeText(text)
+            showToast("Copied as Markdown")
           }
 
           const handleCopyCurl = (e: React.MouseEvent) => {
             e.stopPropagation()
             const text = apiRequestToCurl(command.payload)
             clipboard.writeText(text)
+            showToast("Copied as cURL")
           }
 
           return (
@@ -172,8 +207,8 @@ export const NetworkRequestsList: React.FC<NetworkRequestsListProps> = ({
               </RequestItem>
             </RequestItemWrapper>
           )
-        }}
-      />
+        })}
+      </ScrollableList>
     </RequestContainer>
   )
 }

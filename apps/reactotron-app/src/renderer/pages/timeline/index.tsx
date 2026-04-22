@@ -36,10 +36,11 @@ const Container = styled.div`
   flex-direction: column;
   width: 100%;
 `
-const TimelineContainer = styled.div`
+const TimelineContainer = styled.div<{ $visible: boolean }>`
   height: 100%;
   overflow-y: auto;
   overflow-x: hidden;
+  display: ${(props) => (props.$visible ? "block" : "none")};
 `
 const SearchContainer = styled.div`
   display: flex;
@@ -83,6 +84,13 @@ const Divider = styled.div`
   margin: 40px 10px;
 `
 
+const NetworkPanel = styled.div<{ $visible: boolean }>`
+  display: ${(props) => (props.$visible ? "flex" : "none")};
+  flex-direction: column;
+  flex: 1;
+  overflow: hidden;
+`
+
 export const ButtonContainer = styled.div`
   padding: 10px;
   cursor: pointer;
@@ -90,10 +98,33 @@ export const ButtonContainer = styled.div`
 
 const TabsContainer = styled.div`
   display: flex;
+  align-items: center;
   gap: 8px;
   padding: 12px 20px;
   border-bottom: 1px solid ${(props) => props.theme.line};
   background-color: ${(props) => props.theme.backgroundSubtleDark};
+`
+
+const TabSearchInput = styled.input`
+  margin-left: auto;
+  border-radius: 4px;
+  padding: 8px 12px;
+  width: 220px;
+  background-color: ${(props) => props.theme.backgroundSubtleLight || props.theme.background};
+  border: 1px solid ${(props) => props.theme.line};
+  color: ${(props) => props.theme.foregroundDark};
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s ease;
+
+  &:focus {
+    border-color: ${(props) => props.theme.tag};
+  }
+
+  &::placeholder {
+    color: ${(props) => props.theme.foregroundDark};
+    opacity: 0.5;
+  }
 `
 
 const Tab = styled.button<{ $active: boolean }>`
@@ -181,7 +212,22 @@ function Timeline() {
   } = useContext(TimelineContext)
 
   const [activeTab, setActiveTab] = useState<TabType>("all")
+  const [tabSearches, setTabSearches] = useState<Record<TabType, string>>({
+    all: "",
+    logs: "",
+    network: "",
+    actions: "",
+  })
   const [logLevels, setLogLevels] = useState<Set<LogLevel>>(new Set(["debug", "warn", "error"]))
+
+  const tabSearch = tabSearches[activeTab]
+
+  const setTabSearch = useCallback(
+    (value: string) => {
+      setTabSearches((prev) => ({ ...prev, [activeTab]: value }))
+    },
+    [activeTab]
+  )
 
   const toggleLogLevel = (level: LogLevel) => {
     setLogLevels((prev) => {
@@ -196,12 +242,11 @@ function Timeline() {
   }
 
   const filterByTab = useCallback(
-    (commands: any[]) => {
-      switch (activeTab) {
+    (commands: any[], tab: TabType) => {
+      switch (tab) {
         case "logs":
           return commands.filter((cmd) => {
             if (cmd.type !== CommandType.Log) return false
-            // Filter by selected log levels
             if (logLevels.size === 0) return false
             const level = cmd.payload?.level || "debug"
             return logLevels.has(level as LogLevel)
@@ -215,21 +260,34 @@ function Timeline() {
           return commands
       }
     },
-    [activeTab, logLevels]
+    [logLevels]
   )
 
-  let filteredCommands
-  try {
-    filteredCommands = filterCommands(commands, search, hiddenCommands)
-    filteredCommands = filterByTab(filteredCommands)
-  } catch (error) {
-    console.error(error)
-    filteredCommands = commands
-  }
-
-  if (isReversed) {
-    filteredCommands = filteredCommands.reverse()
-  }
+  const getFilteredCommands = useCallback(
+    (tab: TabType) => {
+      try {
+        let result = filterCommands(commands, search, hiddenCommands)
+        result = filterByTab(result, tab)
+        const searchStr = tabSearches[tab]
+        if (searchStr) {
+          const lower = searchStr.toLowerCase()
+          result = result.filter((cmd: any) => {
+            const payloadStr = JSON.stringify(cmd.payload || "").toLowerCase()
+            const typeStr = (cmd.type || "").toLowerCase()
+            return payloadStr.includes(lower) || typeStr.includes(lower)
+          })
+        }
+        if (isReversed) {
+          result = result.reverse()
+        }
+        return result
+      } catch (error) {
+        console.error(error)
+        return commands
+      }
+    },
+    [commands, search, hiddenCommands, filterByTab, tabSearches, isReversed]
+  )
 
   const dispatchAction = (action: any) => {
     sendCommand("state.action.dispatch", { action })
@@ -255,7 +313,7 @@ function Timeline() {
   return (
     <Container>
       <Header
-        title="Timeline"
+        title="Timeline belobel bel"
         isDraggable
         actions={[
           {
@@ -330,6 +388,11 @@ function Timeline() {
           <MdPlayArrow />
           Actions
         </Tab>
+        <TabSearchInput
+          placeholder="Search..."
+          value={tabSearch}
+          onChange={(e) => setTabSearch(e.target.value)}
+        />
       </TabsContainer>
       {activeTab === "logs" && (
         <LogFiltersContainer>
@@ -359,51 +422,55 @@ function Timeline() {
           </CheckboxLabel>
         </LogFiltersContainer>
       )}
-      {activeTab === "network" ? (
+      <NetworkPanel $visible={activeTab === "network"}>
         <NetworkView />
-      ) : (
-        <TimelineContainer>
-          {filteredCommands.length === 0 ? (
-            <EmptyState icon={MdReorder} title="No Activity">
-              <HelpMessage>
-                Once your app connects and starts sending events, they will appear here.
-              </HelpMessage>
-              <QuickStartButtonContainer onClick={openDocs}>
-                Check out the quick start guide here!
-              </QuickStartButtonContainer>
-              <Divider />
-              <RandomJoke />
-            </EmptyState>
-          ) : (
-            filteredCommands.map((command) => {
-              const CommandComponent = timelineCommandResolver(command.type)
+      </NetworkPanel>
+      {(["all", "logs", "actions"] as const).map((tab) => {
+        const tabCommands = getFilteredCommands(tab)
+        return (
+          <TimelineContainer key={tab} $visible={activeTab === tab}>
+            {tabCommands.length === 0 ? (
+              <EmptyState icon={MdReorder} title="No Activity">
+                <HelpMessage>
+                  Once your app connects and starts sending events, they will appear here.
+                </HelpMessage>
+                <QuickStartButtonContainer onClick={openDocs}>
+                  Check out the quick start guide here!
+                </QuickStartButtonContainer>
+                <Divider />
+                <RandomJoke />
+              </EmptyState>
+            ) : (
+              tabCommands.map((command) => {
+                const CommandComponent = timelineCommandResolver(command.type)
 
-              if (CommandComponent) {
-                return (
-                  <CommandComponent
-                    key={command.messageId}
-                    command={command}
-                    copyToClipboard={clipboard.writeText}
-                    readFile={(path) => {
-                      return new Promise((resolve, reject) => {
-                        fs.readFile(path, "utf-8", (err, data) => {
-                          if (err || !data) reject(new Error("Something failed"))
-                          else resolve(data)
+                if (CommandComponent) {
+                  return (
+                    <CommandComponent
+                      key={command.messageId}
+                      command={command}
+                      copyToClipboard={clipboard.writeText}
+                      readFile={(filePath) => {
+                        return new Promise((resolve, reject) => {
+                          fs.readFile(filePath, "utf-8", (err, data) => {
+                            if (err || !data) reject(new Error("Something failed"))
+                            else resolve(data)
+                          })
                         })
-                      })
-                    }}
-                    sendCommand={sendCommand}
-                    dispatchAction={dispatchAction}
-                    openDispatchDialog={openDispatchModal}
-                  />
-                )
-              }
+                      }}
+                      sendCommand={sendCommand}
+                      dispatchAction={dispatchAction}
+                      openDispatchDialog={openDispatchModal}
+                    />
+                  )
+                }
 
-              return null
-            })
-          )}
-        </TimelineContainer>
-      )}
+                return null
+              })
+            )}
+          </TimelineContainer>
+        )
+      })}
       <TimelineFilterModal
         isOpen={isFilterOpen}
         onClose={() => {

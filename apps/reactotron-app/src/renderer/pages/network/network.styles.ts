@@ -23,6 +23,9 @@ const RequestContainer = styled.div`
   pointer-events: auto;
   background-color: ${(props) => props.theme.backgroundSubtleLight};
   border-right: 1px solid ${(props) => props.theme.border};
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 `
 
 const RequestTableHeader = styled.div`
