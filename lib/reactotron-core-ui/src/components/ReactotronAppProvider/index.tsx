@@ -1,8 +1,8 @@
-import React from "react"
+import React, { useCallback, useState } from "react"
 import styled, { ThemeProvider } from "styled-components"
 
 import useColorScheme from "../../hooks/useColorScheme"
-import { themes } from "../../themes"
+import { ColorScheme, themes } from "../../themes"
 
 const ReactotronContainer = styled.div`
   font-family: ${(props) => props.theme.fontFamily};
@@ -12,13 +12,35 @@ const ReactotronContainer = styled.div`
   user-select: none;
 `
 
+interface ColorSchemeContextType {
+  colorScheme: ColorScheme
+  toggleColorScheme: () => void
+}
+
+export const ColorSchemeContext = React.createContext<ColorSchemeContextType>({
+  colorScheme: "dark",
+  toggleColorScheme: () => {},
+})
+
 const ReactotronAppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const colorScheme = useColorScheme()
+  const systemScheme = useColorScheme()
+  const [override, setOverride] = useState<ColorScheme | null>(null)
+
+  const colorScheme = override ?? systemScheme
+
+  const toggleColorScheme = useCallback(() => {
+    setOverride((prev) => {
+      const current = prev ?? systemScheme
+      return current === "dark" ? "light" : "dark"
+    })
+  }, [systemScheme])
 
   return (
-    <ThemeProvider theme={themes[colorScheme]}>
-      <ReactotronContainer>{children}</ReactotronContainer>
-    </ThemeProvider>
+    <ColorSchemeContext.Provider value={{ colorScheme, toggleColorScheme }}>
+      <ThemeProvider theme={themes[colorScheme]}>
+        <ReactotronContainer>{children}</ReactotronContainer>
+      </ThemeProvider>
+    </ColorSchemeContext.Provider>
   )
 }
 

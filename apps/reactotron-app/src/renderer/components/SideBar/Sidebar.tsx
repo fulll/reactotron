@@ -1,4 +1,4 @@
-import React from "react"
+import React, { useContext } from "react"
 import {
   MdReorder,
   MdAssignment,
@@ -8,6 +8,8 @@ import {
   MdOutlineMobileFriendly,
   MdMobiledataOff,
   MdConnectWithoutContact,
+  MdDarkMode,
+  MdLightMode,
 } from "react-icons/md"
 import { FaMagic } from "react-icons/fa"
 import styled from "styled-components"
@@ -15,6 +17,7 @@ import styled from "styled-components"
 import SideBarButton from "../SideBarButton"
 import { reactotronLogo } from "../../images"
 import { ServerStatus } from "../../contexts/Standalone/useStandalone"
+import { ColorSchemeContext } from "reactotron-core-ui"
 
 interface SideBarContainerProps {
   $isOpen: boolean
@@ -35,6 +38,8 @@ const Spacer = styled.div`
 `
 
 function SideBar({ isOpen, serverStatus }: { isOpen: boolean; serverStatus: ServerStatus }) {
+  const { colorScheme, toggleColorScheme } = useContext(ColorSchemeContext)
+
   let serverIcon = MdMobiledataOff
   let iconColor
   let serverText = "Stopped"
@@ -81,6 +86,13 @@ function SideBar({ isOpen, serverStatus }: { isOpen: boolean; serverStatus: Serv
         onPress={retryConnection}
         text={serverText}
         iconColor={iconColor}
+      />
+
+      <SideBarButton
+        icon={colorScheme === "dark" ? MdLightMode : MdDarkMode}
+        path="#"
+        onPress={toggleColorScheme}
+        text={colorScheme === "dark" ? "Light" : "Dark"}
       />
 
       <SideBarButton icon={MdLiveHelp} path="/help" text="Help" hideTopBar />

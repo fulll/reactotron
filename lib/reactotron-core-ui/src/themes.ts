@@ -89,8 +89,8 @@ const themes: Record<ColorScheme, ReactotronTheme> = {
     string: "#718c00",
     subtleLine: "hsl(204, 4.8%, 90%)",
     support: "#597ab8",
-    tag: "#d9484f",
-    tagComplement: "hsl(13.7, 57.7%, 45%)",
+    tag: "#3b82f6",
+    tagComplement: "hsl(217, 91%, 75%)",
     warning: "#b35900",
   },
 }

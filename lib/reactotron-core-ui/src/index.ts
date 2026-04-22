@@ -8,7 +8,7 @@ import EmptyState from "./components/EmptyState"
 import Header from "./components/Header"
 import Modal from "./components/Modal"
 import RandomJoke from "./components/RandomJoke"
-import ReactotronAppProvider from "./components/ReactotronAppProvider"
+import ReactotronAppProvider, { ColorSchemeContext } from "./components/ReactotronAppProvider"
 import TimelineCommand from "./components/TimelineCommand"
 import TimelineCommandTabButton from "./components/TimelineCommandTabButton"
 import Timestamp from "./components/Timestamp"
@@ -40,6 +40,7 @@ export {
   // Contexts
   ActionButton,
   ContentView,
+  ColorSchemeContext,
   CustomCommandsContext,
   CustomCommandsProvider,
   DispatchActionModal,
