@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useMemo, useState } from "react"
+import React, { useCallback, useContext, useMemo, useRef, useState } from "react"
 import { clipboard, shell } from "electron"
 import fs from "fs"
 import os from "os"
@@ -28,7 +28,7 @@ import {
   MdPlayArrow,
 } from "react-icons/md"
 import { FaTimes } from "react-icons/fa"
-import styled from "styled-components"
+import styled, { keyframes } from "styled-components"
 import { NetworkView } from "./NetworkView"
 
 const Container = styled.div`
@@ -82,6 +82,29 @@ const Divider = styled.div`
   height: 1px;
   background-color: ${(props) => props.theme.foregroundDark};
   margin: 40px 10px;
+`
+
+const fadeInOut = keyframes`
+  0% { opacity: 0; transform: translateX(-50%) translateY(8px); }
+  15% { opacity: 1; transform: translateX(-50%) translateY(0); }
+  85% { opacity: 1; transform: translateX(-50%) translateY(0); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-4px); }
+`
+
+const CopyToast = styled.div`
+  position: fixed;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: ${(props) => props.theme.tag};
+  color: ${(props) => props.theme.background};
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  z-index: 9999;
+  pointer-events: none;
+  animation: ${fadeInOut} 1.5s ease forwards;
 `
 
 const NetworkPanel = styled.div<{ $visible: boolean }>`
@@ -220,6 +243,21 @@ function Timeline() {
   })
   const [logLevels, setLogLevels] = useState<Set<LogLevel>>(new Set(["debug", "warn", "error"]))
 
+  const [toast, setToast] = useState<string | null>(null)
+  const toastTimer = useRef<NodeJS.Timeout>()
+  const toastKey = useRef(0)
+
+  const copyWithToast = useCallback((text: string) => {
+    clipboard.writeText(text)
+    setToast(null)
+    requestAnimationFrame(() => {
+      toastKey.current++
+      setToast("Copied to clipboard")
+      if (toastTimer.current) clearTimeout(toastTimer.current)
+      toastTimer.current = setTimeout(() => setToast(null), 1500)
+    })
+  }, [])
+
   const tabSearch = tabSearches[activeTab]
 
   const setTabSearch = useCallback(
@@ -312,8 +350,9 @@ function Timeline() {
 
   return (
     <Container>
+      {toast && <CopyToast key={toastKey.current}>{toast}</CopyToast>}
       <Header
-        title="Timeline belobel bel"
+        title="Timeline"
         isDraggable
         actions={[
           {
@@ -449,7 +488,7 @@ function Timeline() {
                     <CommandComponent
                       key={command.messageId}
                       command={command}
-                      copyToClipboard={clipboard.writeText}
+                      copyToClipboard={copyWithToast}
                       readFile={(filePath) => {
                         return new Promise((resolve, reject) => {
                           fs.readFile(filePath, "utf-8", (err, data) => {
