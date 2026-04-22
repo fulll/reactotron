@@ -1,8 +1,8 @@
-import React, { useState, useCallback, useRef } from "react"
+import React, { useState, useCallback, useRef, useMemo } from "react"
 import styled, { keyframes } from "styled-components"
 import Styles from "../network.styles"
 import { Command, CommandTypeKey } from "reactotron-core-contract"
-import { MdCallReceived, MdReceipt, MdContentCopy } from "react-icons/md"
+import { MdCallReceived, MdReceipt, MdContentCopy, MdFilterList } from "react-icons/md"
 import { clipboard } from "electron"
 import { apiToMarkdown, apiRequestToCurl } from "../utils/api-helpers"
 
@@ -105,6 +105,76 @@ const ScrollableList = styled.div`
   overflow-y: auto;
 `
 
+const MethodHeaderWrapper = styled.div`
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  width: 70px;
+`
+
+const FilterIcon = styled.button<{ $active: boolean }>`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 2px;
+  border-radius: 3px;
+  color: ${(props) => (props.$active ? props.theme.tag : props.theme.foregroundDark)};
+  transition: all 0.15s ease;
+
+  &:hover {
+    color: ${(props) => props.theme.tag};
+    background: ${(props) => props.theme.backgroundLighter};
+  }
+
+  svg {
+    font-size: 14px;
+  }
+`
+
+const FilterDropdown = styled.div`
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 4px;
+  background: ${(props) => props.theme.backgroundSubtleDark};
+  border: 1px solid ${(props) => props.theme.line};
+  border-radius: 6px;
+  padding: 8px 0;
+  z-index: 100;
+  min-width: 140px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+`
+
+const FilterOption = styled.label`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  color: ${(props) => props.theme.foregroundLight};
+  text-transform: none;
+  letter-spacing: 0;
+  transition: background 0.15s;
+
+  &:hover {
+    background: ${(props) => props.theme.backgroundLighter};
+  }
+
+  input[type="checkbox"] {
+    width: 14px;
+    height: 14px;
+    cursor: pointer;
+    accent-color: ${(props) => props.theme.tag};
+  }
+`
+
 const {
   RequestContainer,
   RequestItem,
@@ -120,6 +190,43 @@ export const NetworkRequestsList: React.FC<NetworkRequestsListProps> = ({
 }) => {
   const [toast, setToast] = useState<string | null>(null)
   const toastTimer = useRef<NodeJS.Timeout>()
+  const [hiddenMethods, setHiddenMethods] = useState<Set<string>>(new Set(["HEAD"]))
+  const [filterOpen, setFilterOpen] = useState(false)
+  const filterRef = useRef<HTMLDivElement>(null)
+
+  const allMethods = useMemo(() => {
+    const methods = new Set<string>()
+    filteredCommands.forEach((cmd) => {
+      const m = cmd.payload?.request?.method?.toUpperCase()
+      if (m) methods.add(m)
+    })
+    // Always show HEAD in the list even if no HEAD requests exist yet
+    methods.add("HEAD")
+    return Array.from(methods).sort()
+  }, [filteredCommands])
+
+  const toggleMethod = useCallback((method: string) => {
+    setHiddenMethods((prev) => {
+      const next = new Set(prev)
+      if (next.has(method)) {
+        next.delete(method)
+      } else {
+        next.add(method)
+      }
+      return next
+    })
+  }, [])
+
+  const visibleCommands = useMemo(
+    () =>
+      filteredCommands.filter((cmd) => {
+        const m = cmd.payload?.request?.method?.toUpperCase() || "N/A"
+        return !hiddenMethods.has(m)
+      }),
+    [filteredCommands, hiddenMethods]
+  )
+
+  const hasActiveFilter = hiddenMethods.size > 0
 
   const showToast = useCallback((message: string) => {
     setToast(null)
@@ -136,13 +243,36 @@ export const NetworkRequestsList: React.FC<NetworkRequestsListProps> = ({
       {toast && <CopyToast key={toast + Date.now()}>{toast}</CopyToast>}
       <RequestTableHeader>
         <RequestTableHeaderCell width="80px">Time</RequestTableHeaderCell>
-        <RequestTableHeaderCell width="70px">Method</RequestTableHeaderCell>
+        <MethodHeaderWrapper ref={filterRef}>
+          Method
+          <FilterIcon
+            $active={hasActiveFilter}
+            onClick={() => setFilterOpen((prev) => !prev)}
+            title="Filter methods"
+          >
+            <MdFilterList />
+          </FilterIcon>
+          {filterOpen && (
+            <FilterDropdown>
+              {allMethods.map((method) => (
+                <FilterOption key={method}>
+                  <input
+                    type="checkbox"
+                    checked={!hiddenMethods.has(method)}
+                    onChange={() => toggleMethod(method)}
+                  />
+                  {method}
+                </FilterOption>
+              ))}
+            </FilterDropdown>
+          )}
+        </MethodHeaderWrapper>
         <RequestTableHeaderCell width="flex">URL</RequestTableHeaderCell>
         <RequestTableHeaderCell width="70px">Status</RequestTableHeaderCell>
         <RequestTableHeaderCell width="100px">Size</RequestTableHeaderCell>
       </RequestTableHeader>
       <ScrollableList>
-        {filteredCommands.map((command) => {
+        {visibleCommands.map((command) => {
           const payloadBuffer = Buffer.from(JSON.stringify(command.payload), "utf8")
           const payloadSize = payloadBuffer.byteLength
 
