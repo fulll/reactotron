@@ -44,11 +44,18 @@ const TitleContainer = styled.div`
 `
 interface TitleTextProps {
   $isImportant: boolean
+  $titleColor?: string
 }
 const TitleText = styled.div.attrs(() => ({}))<TitleTextProps>`
   display: flex;
-  color: ${(props) => (props.$isImportant ? props.theme.tagComplement : props.theme.tag)};
-  background-color: ${(props) => (props.$isImportant ? props.theme.tag : "transparent")};
+  color: ${(props) =>
+    props.$titleColor
+      ? "#ffffff"
+      : props.$isImportant
+        ? props.theme.tagComplement
+        : props.theme.tag};
+  background-color: ${(props) =>
+    props.$titleColor ? props.$titleColor : props.$isImportant ? props.theme.tag : "transparent"};
   border-radius: 4px;
   padding: 4px 8px;
 `
@@ -97,6 +104,7 @@ interface Props {
   }[]
   isImportant?: boolean
   isTagged?: boolean
+  titleColor?: string
   responseStatusCode?: number
 }
 
@@ -120,6 +128,7 @@ const TimelineCommand: React.FC<React.PropsWithChildren<Props>> = ({
   preview,
   isImportant,
   isTagged,
+  titleColor,
   responseStatusCode,
   children,
 }) => {
@@ -132,7 +141,7 @@ const TimelineCommand: React.FC<React.PropsWithChildren<Props>> = ({
           <Timestamp date={date} deltaTime={deltaTime} />
         </TimestampContainer>
         <TitleContainer>
-          <TitleText $isImportant={isImportant}>
+          <TitleText $isImportant={isImportant} $titleColor={titleColor}>
             {isTagged && (
               <TagContainer>
                 <TagIcon size={16} />

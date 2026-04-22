@@ -172,6 +172,17 @@ function getLevelName(level: string) {
   }
 }
 
+function getLevelColor(level: string): string | undefined {
+  switch (level) {
+    case "warn":
+      return "#e89a3c"
+    case "error":
+      return "#f93e3e"
+    default:
+      return undefined
+  }
+}
+
 // function getPreview(message: string | object | boolean | number) {
 function getPreview(message: any) {
   // Special case: typeof null === "object"
@@ -357,6 +368,7 @@ const LogCommand: FunctionComponent<Props> = ({
       isImportant={important}
       isOpen={isOpen}
       setIsOpen={setIsOpen}
+      titleColor={getLevelColor(payload.level)}
     >
       {"stack" in payload === false && <ContentView value={payload.message} />}
       {"stack" in payload && (
