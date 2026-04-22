@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useRef, useState } from "react"
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react"
 import styled from "styled-components"
 import { ContentView, ReactotronContext, EmptyState } from "reactotron-core-ui"
 import { MdNetworkCheck } from "react-icons/md"
@@ -122,7 +122,7 @@ const ContentWrapper = styled.div`
   padding: 20px;
 `
 
-export const NetworkView = () => {
+export const NetworkView = ({ search = "" }: { search?: string }) => {
   const hasUserResizedRef = useRef(false)
   const resizeTimeoutRef = useRef<NodeJS.Timeout>()
 
@@ -133,7 +133,17 @@ export const NetworkView = () => {
   const [screenWidth, setScreenWidth] = useState(window.innerWidth)
   const [showRawJson, setShowRawJson] = useState(false)
 
-  const filteredCommands = commands.filter((command) => command.type === "api.response")
+  const allNetworkCommands = commands.filter((command) => command.type === "api.response")
+
+  const filteredCommands = useMemo(() => {
+    if (!search) return allNetworkCommands
+    const lower = search.toLowerCase()
+    return allNetworkCommands.filter((cmd) => {
+      const url = (cmd.payload?.request?.url || "").toLowerCase()
+      const responseBody = JSON.stringify(cmd.payload?.response?.body || "").toLowerCase()
+      return url.includes(lower) || responseBody.includes(lower)
+    })
+  }, [allNetworkCommands, search])
 
   useEffect(() => {
     const handleResize = () => {

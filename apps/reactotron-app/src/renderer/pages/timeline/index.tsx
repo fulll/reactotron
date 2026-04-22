@@ -462,7 +462,7 @@ function Timeline() {
         </LogFiltersContainer>
       )}
       <NetworkPanel $visible={activeTab === "network"}>
-        <NetworkView />
+        <NetworkView search={tabSearches.network} />
       </NetworkPanel>
       {(["all", "logs", "actions"] as const).map((tab) => {
         const tabCommands = getFilteredCommands(tab)
