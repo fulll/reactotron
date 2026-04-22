@@ -54,7 +54,7 @@ const RequestTableHeaderCell = styled.div<{ width?: string }>`
 const RequestItem = styled.div`
   cursor: pointer;
   pointer-events: auto;
-  height: 50px;
+  min-height: 50px;
   border-bottom: 1px solid ${(props) => props.theme.border};
   transition: all 0.2s ease;
   color: ${(props) => props.theme.foreground};

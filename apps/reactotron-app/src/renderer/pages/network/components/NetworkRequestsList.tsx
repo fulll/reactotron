@@ -16,7 +16,7 @@ const ActionButtons = styled.div`
   display: flex;
   gap: 4px;
   position: absolute;
-  left: 170px;
+  right: 40px;
   top: 50%;
   transform: translateY(-50%);
   opacity: 0;
@@ -175,6 +175,16 @@ const FilterOption = styled.label`
   }
 `
 
+const UrlCell = styled(Styles.RequestTableCell)`
+  &.expanded {
+    white-space: normal;
+    word-break: break-all;
+    overflow: visible;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+`
+
 const {
   RequestContainer,
   RequestItem,
@@ -314,9 +324,13 @@ export const NetworkRequestsList: React.FC<NetworkRequestsListProps> = ({
                 <RequestTableCell width="70px" method={method}>
                   {method}
                 </RequestTableCell>
-                <RequestTableCell width="flex" title={command.payload?.request?.url}>
+                <UrlCell
+                  width="flex"
+                  title={command.payload?.request?.url}
+                  className={currentCommandId === command?.messageId ? "expanded" : ""}
+                >
                   {shortenedUrl}
-                </RequestTableCell>
+                </UrlCell>
                 <RequestTableCell width="70px" status={status}>
                   {status}
                 </RequestTableCell>
