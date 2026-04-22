@@ -1,4 +1,4 @@
-import { useCallback, useReducer } from "react"
+import { useCallback, useEffect, useReducer } from "react"
 import { produce } from "immer"
 
 export enum ActionTypes {
@@ -180,13 +180,36 @@ export function reducer(state: State, action: Action) {
   }
 }
 
+const defaultState: State = {
+  serverStatus: "stopped",
+  connections: [],
+  selectedClientId: null,
+  orphanedCommands: [],
+  commandListeners: [],
+}
+
+declare global {
+  interface Window {
+    __REACTOTRON_STANDALONE_STATE__?: State
+  }
+}
+
+function getHmrState(): State {
+  if (typeof window !== "undefined" && window.__REACTOTRON_STANDALONE_STATE__) {
+    return {
+      ...window.__REACTOTRON_STANDALONE_STATE__,
+      commandListeners: [], // Functions can't survive HMR
+    }
+  }
+  return defaultState
+}
+
 function useStandalone() {
-  const [state, dispatch] = useReducer(reducer, {
-    serverStatus: "stopped",
-    connections: [],
-    selectedClientId: null,
-    orphanedCommands: [],
-    commandListeners: [],
+  const [state, dispatch] = useReducer(reducer, undefined, getHmrState)
+
+  // Persist state for HMR survival
+  useEffect(() => {
+    window.__REACTOTRON_STANDALONE_STATE__ = state
   })
 
   // Called when the server successfully starts
