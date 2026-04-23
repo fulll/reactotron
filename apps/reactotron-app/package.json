@@ -1,8 +1,8 @@
 {
   "name": "reactotron-app",
   "productName": "Reactotron",
-  "version": "3.8.2",
-  "description": "Reactotron desktop mode engage!",
+  "version": "3.10.0",
+  "description": "A desktop app for inspecting your React JS and React Native projects. macOS, Linux, and Windows",
   "author": {
     "name": "Infinite Red",
     "email": "hello@infinite.red",
@@ -68,6 +68,7 @@
     "reactotron-core-contract": "workspace:*",
     "reactotron-core-server": "workspace:*",
     "reactotron-core-ui": "workspace:*",
+    "reactotron-mcp": "workspace:*",
     "source-map-support": "^0.5.21",
     "styled-components": "^6.1.0",
     "v8-compile-cache": "^2.4.0"
